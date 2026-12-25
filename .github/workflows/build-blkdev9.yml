@@ -1,9 +1,9 @@
-name: Build BlkDev9 Henge bca97ba
+name: Build BlkDev9 Henge bca97ba (macos-latest)
 
 # Manual only (Actions tab > Build Henge IPA > Run workflow): pushes to main don't build an IPA.
 on:
   push:
-    branches: [build/blkdev9-bca97ba]
+    branches: [build/blkdev9-bca97ba-macos-latest]
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,7 @@ jobs:
     # `macos-latest` is the fallback when that image's capacity is short. The `-xlarge`/`-large`
     # sizes (`xcode-27-xlarge`, `macos-26-xlarge`) are the paid larger runners.
     # Table: https://github.com/actions/runner-images#available-images
-    runs-on: xcode-27
+    runs-on: macos-latest
     timeout-minutes: 120
 
     steps:
