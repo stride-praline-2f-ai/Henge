@@ -52,6 +52,7 @@ jobs:
           curl -fsSL --retry 3 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o "$RUNNER_TEMP/xcodegen.zip"
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/gen"
           cp "$(find "$RUNNER_TEMP/gen" -type f -name xcodegen | head -1)" "$VIRTUAL_ENV/bin/"
+          cp -R "$RUNNER_TEMP/gen/xcodegen/share" "$VIRTUAL_ENV/"
           chmod +x "$VIRTUAL_ENV/bin/xcodegen"
           echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
           xcodegen --version
