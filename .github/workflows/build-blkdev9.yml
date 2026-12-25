@@ -3,7 +3,7 @@ name: Build BlkDev9 Henge 2eb29e5
 # Manual only (Actions tab > Build Henge IPA > Run workflow): pushes to main don't build an IPA.
 on:
   push:
-    branches: [build/blkdev9-2eb29e5]
+    branches: [build/blkdev9-2eb29e5-intel]
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,7 @@ jobs:
     # `macos-latest` is the fallback when that image's capacity is short. The `-xlarge`/`-large`
     # sizes (`xcode-27-xlarge`, `macos-26-xlarge`) are the paid larger runners.
     # Table: https://github.com/actions/runner-images#available-images
-    runs-on: xcode-27
+    runs-on: macos-26-intel
     timeout-minutes: 120
 
     steps:
@@ -46,7 +46,16 @@ jobs:
       - name: Install build tools
         run: |
           set -euxo pipefail
-          brew install xcodegen meson ninja pkg-config
+          python3 -m venv "$RUNNER_TEMP/tools"
+          source "$RUNNER_TEMP/tools/bin/activate"
+          pip install meson ninja
+          curl -fsSL --retry 3 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o "$RUNNER_TEMP/xcodegen.zip"
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/gen"
+          cp "$(find "$RUNNER_TEMP/gen" -type f -name xcodegen | head -1)" "$VIRTUAL_ENV/bin/"
+          chmod +x "$VIRTUAL_ENV/bin/xcodegen"
+          echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
+          xcodegen --version
+          command -v pkg-config || HOMEBREW_NO_AUTO_UPDATE=1 brew install pkgconf
           # Runner images ship rustup; add the iOS target if it's missing.
           if ! command -v rustup >/dev/null 2>&1; then
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
