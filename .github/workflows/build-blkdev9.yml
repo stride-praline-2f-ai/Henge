@@ -72,6 +72,11 @@ jobs:
 
       # Xcode's pre-build phase builds the engine, restore stack and bundled Mac
       # helpers from ios/deps; package_ipa.sh builds the app and writes the IPA.
+      - name: Adapt version 27 APIs for Xcode 26
+        run: |
+          sed -i "" "273,278d" tools/native-touch/USBTouchTransport.swift
+          sed -i "" "36,42d;44d" ios/Henge/ExternalMacDisplay.swift
+          git diff
       - name: Package Henge.ipa
         run: zsh ios/scripts/package_ipa.sh
 
