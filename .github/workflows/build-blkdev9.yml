@@ -1,0 +1,73 @@
+name: Build BlkDev9 Henge bca97ba
+
+# Manual only (Actions tab > Build Henge IPA > Run workflow): pushes to main don't build an IPA.
+on:
+  push:
+    branches: [build/blkdev9-bca97ba]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # `xcode-27` is a standard hosted image (arm64, GA since Oct 2026), free on a public repo;
+    # `macos-latest` is the fallback when that image's capacity is short. The `-xlarge`/`-large`
+    # sizes (`xcode-27-xlarge`, `macos-26-xlarge`) are the paid larger runners.
+    # Table: https://github.com/actions/runner-images#available-images
+    runs-on: xcode-27
+    timeout-minutes: 120
+
+    steps:
+      # Say which Xcode and SDK this image actually carries, so a build on the fallback image
+      # is judged with its tools in mind.
+      - name: Say the tools
+        run: |
+          set -euxo pipefail
+          xcode-select -p
+          xcodebuild -version
+          xcodebuild -showsdks | grep -E 'iphonesimulator|iphoneos' || true
+
+      - name: Check out Henge (this fork)
+        uses: actions/checkout@v4
+        with:
+          repository: BlkDev9/Henge
+          ref: bca97ba98a0c6d328785defbf101597ece10d563
+          persist-credentials: false
+
+      - name: Verify exact source commit
+        run: test "$(git rev-parse HEAD)" = bca97ba98a0c6d328785defbf101597ece10d563
+
+      # A merge that kept both sides of a function, a case label or a property stops the archive
+      # build at the first copy, minutes in. Find them all in a second, before the engine builds.
+      - name: Check for duplicate definitions
+        run: python3 tools/check_merge_duplicates.py
+
+      - name: Install build tools
+        run: |
+          set -euxo pipefail
+          brew install xcodegen meson ninja pkg-config
+          # Runner images ship rustup; add the iOS target if it's missing.
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustup target add aarch64-apple-ios
+
+      # libffi, glib (with pcre2 and intl), libslirp and the pairing crate are
+      # fetched and cross-compiled for arm64 iOS into ios/deps inside Henge.
+      - name: Build the iOS dependencies
+        run: bash ios/scripts/fetch_deps.sh
+
+      # Xcode's pre-build phase builds the engine, restore stack and bundled Mac
+      # helpers from ios/deps; package_ipa.sh builds the app and writes the IPA.
+      - name: Package Henge.ipa
+        run: zsh ios/scripts/package_ipa.sh
+
+      - name: Upload Henge.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Henge-ipa-bca97ba98a0c6d328785defbf101597ece10d563
+          path: /Users/runner/Desktop/Henge.ipa
+          if-no-files-found: error
